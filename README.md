@@ -312,7 +312,7 @@ ClinicFlow-Backend
 
 ### Frontend
 
-[ClinicFlow Frontend](https://clinicflow-frontend-6upd.onrender.com/home)
+[ClinicFlow Frontend](https://clinic-flow-frontend-dashboard.vercel.app/home)
 
 ### Backend API
 
