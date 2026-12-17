@@ -228,11 +228,22 @@ namespace ClinicFlow.UnitTests.Appointments
             doctorRepo.Setup(d => d.IsDoctorBelongToClinic(request.doctorId, clinicId)).ReturnsAsync(true);
             vacationService.Setup(v => v.HasDoctorVacationOnDate(request.appointmentDate, request.doctorId)).ReturnsAsync(false);
 
-            var schedule = new DoctorSchedule { StartTime = new TimeOnly(9, 0), EndTime = new TimeOnly(10, 30) };
-            docScheduleRepo.Setup(s => s.GetDoctorScheduleAsync(request.appointmentDate.DayOfWeek, request.doctorId, clinicId,false)).ReturnsAsync(schedule);
+            var schedule = new List<DoctorSchedule>
+            {
+                new()
+                {
+                    DayOfWeek = request.appointmentDate.DayOfWeek,
+                    IsAvailable = true,
+                    Periods = new List<DoctorSchedulePeriod>
+                    {
+                        new() { StartTime = new TimeOnly(9, 0), EndTime = new TimeOnly(10, 30), EndDayOffset = 0 }
+                    }
+                }
+            };
+            docScheduleRepo.Setup(s => s.GetAllDoctorSchedulesAsync(request.doctorId, clinicId, false)).ReturnsAsync(schedule);
 
-            var workingHours = new ClinicWorkingHour { AppointmentDurationInMinutes = 30 };
-            clinicHourRepo.Setup(c => c.GetWorkingHoursAndDaysByDayOfWeekAsync(clinicId, request.appointmentDate.DayOfWeek,false)).ReturnsAsync(workingHours);
+            var workingDays = ClinicWorkingHoursBuilder.CreateFullOpenWeek(clinicId, new TimeOnly(8, 0), new TimeOnly(20, 0), 0);
+            clinicHourRepo.Setup(c => c.GetAllWorkingDaysAsync(clinicId, false)).ReturnsAsync(workingDays);
 
             var existingAppointments = new List<Appointment>
             {
@@ -690,7 +701,7 @@ namespace ClinicFlow.UnitTests.Appointments
 
             doctorRepo.Setup(d => d.IsDoctorBelongToClinic(request.doctorId, clinicId)).ReturnsAsync(true);
             vacationService.Setup(v => v.HasDoctorVacationOnDate(request.appointmentDate, request.doctorId)).ReturnsAsync(false);
-            docScheduleRepo.Setup(s => s.GetDoctorScheduleAsync(request.appointmentDate.DayOfWeek, request.doctorId, clinicId, false)).ReturnsAsync((DoctorSchedule?)null);
+            docScheduleRepo.Setup(s => s.GetAllDoctorSchedulesAsync(request.doctorId, clinicId, false)).ReturnsAsync(new List<DoctorSchedule>());
 
             var service = CreateService(currentUser: currentUser, doctorRepo: doctorRepo, vacationService: vacationService, docScheduleRepo: docScheduleRepo);
 
@@ -716,11 +727,22 @@ namespace ClinicFlow.UnitTests.Appointments
 
             doctorRepo.Setup(d => d.IsDoctorBelongToClinic(request.doctorId, clinicId)).ReturnsAsync(true);
             vacationService.Setup(v => v.HasDoctorVacationOnDate(request.appointmentDate, request.doctorId)).ReturnsAsync(false);
-            var schedule = new DoctorSchedule { StartTime = new TimeOnly(9, 0), EndTime = new TimeOnly(10, 30) };
-            docScheduleRepo.Setup(s => s.GetDoctorScheduleAsync(request.appointmentDate.DayOfWeek, request.doctorId, clinicId, false)).ReturnsAsync(schedule);
+            var schedule = new List<DoctorSchedule>
+            {
+                new()
+                {
+                    DayOfWeek = request.appointmentDate.DayOfWeek,
+                    IsAvailable = true,
+                    Periods = new List<DoctorSchedulePeriod>
+                    {
+                        new() { StartTime = new TimeOnly(9, 0), EndTime = new TimeOnly(10, 30), EndDayOffset = 0 }
+                    }
+                }
+            };
+            docScheduleRepo.Setup(s => s.GetAllDoctorSchedulesAsync(request.doctorId, clinicId, false)).ReturnsAsync(schedule);
             
             appRepo.Setup(a => a.GetAllAppointmentsAsync(request.appointmentDate, clinicId, request.doctorId)).ReturnsAsync(new List<Appointment>());
-            clinicHourRepo.Setup(c => c.GetWorkingHoursAndDaysByDayOfWeekAsync(clinicId, request.appointmentDate.DayOfWeek, false)).ReturnsAsync((ClinicWorkingHour?)null);
+            clinicHourRepo.Setup(c => c.GetAllWorkingDaysAsync(clinicId, false)).ReturnsAsync(new List<ClinicWorkingDay>());
 
             var service = CreateService(appRepo: appRepo, currentUser: currentUser, doctorRepo: doctorRepo, vacationService: vacationService, docScheduleRepo: docScheduleRepo, clinicHourRepo: clinicHourRepo);
 
@@ -728,6 +750,65 @@ namespace ClinicFlow.UnitTests.Appointments
 
             Assert.False(result.IsSuccess);
             Assert.Equal(OperationStatus.NotFound, result.Status);
+        }
+
+        [Fact]
+        public async Task GetDoctorAvailableSlotsByDateAsync_WhenOvernightShiftSpillsIntoTargetDate_ShouldReturnOvernightSlots()
+        {
+            var targetDate = new DateOnly(2028, 1, 4); // Tuesday
+            var request = new DoctorAvailableSlotsDtoRequest { doctorId = 5, appointmentDate = targetDate };
+            int clinicId = 10;
+            var currentUser = CommonMocks.CurrentUserService();
+            currentUser.Setup(c => c.ClinicId).Returns(clinicId);
+
+            var doctorRepo = AppointmentMocks.DoctorRepository();
+            var vacationService = AppointmentMocks.DoctorVacationService();
+            var docScheduleRepo = AppointmentMocks.DoctorScheduleRepository();
+            var appRepo = AppointmentMocks.AppointmentRepository();
+            var clinicHourRepo = AppointmentMocks.ClinicWorkingHourRepository();
+
+            doctorRepo.Setup(d => d.IsDoctorBelongToClinic(request.doctorId, clinicId)).ReturnsAsync(true);
+            vacationService.Setup(v => v.HasDoctorVacationOnDate(request.appointmentDate, request.doctorId)).ReturnsAsync(false);
+
+            var schedule = new List<DoctorSchedule>
+            {
+                new()
+                {
+                    DayOfWeek = DayOfWeek.Monday,
+                    IsAvailable = true,
+                    Periods = new List<DoctorSchedulePeriod>
+                    {
+                        new() { StartTime = new TimeOnly(22, 0), EndTime = new TimeOnly(2, 0), EndDayOffset = 1 }
+                    }
+                }
+            };
+            docScheduleRepo.Setup(s => s.GetAllDoctorSchedulesAsync(request.doctorId, clinicId, false)).ReturnsAsync(schedule);
+
+            var clinicDays = new List<ClinicWorkingDay>
+            {
+                new()
+                {
+                    ClinicId = clinicId,
+                    Day = DayOfWeek.Monday,
+                    ScheduleType = ScheduleTypeEnum.Custom,
+                    Periods = new List<ClinicWorkingPeriod>
+                    {
+                        new() { OpenTime = new TimeOnly(22, 0), CloseTime = new TimeOnly(2, 0), EndDayOffset = 1 }
+                    }
+                }
+            };
+            clinicHourRepo.Setup(c => c.GetAllWorkingDaysAsync(clinicId, false)).ReturnsAsync(clinicDays);
+            appRepo.Setup(a => a.GetAllAppointmentsAsync(request.appointmentDate, clinicId, request.doctorId)).ReturnsAsync(new List<Appointment>());
+
+            var service = CreateService(appRepo: appRepo, currentUser: currentUser, doctorRepo: doctorRepo, vacationService: vacationService, docScheduleRepo: docScheduleRepo, clinicHourRepo: clinicHourRepo);
+
+            var result = await service.GetDoctorAvailableSlotsByDateAsync(request);
+
+            Assert.True(result.IsSuccess);
+            Assert.NotNull(result.Data);
+            Assert.Equal(4, result.Data.Count); // 00:00, 00:30, 01:00, 01:30
+            Assert.Equal(new TimeOnly(0, 0), result.Data[0].StartTime);
+            Assert.Equal(new TimeOnly(1, 30), result.Data[^1].StartTime);
         }
 
         #endregion

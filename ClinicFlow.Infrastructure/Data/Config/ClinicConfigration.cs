@@ -38,6 +38,10 @@ namespace ClinicFlow.Infrastructure.Data.Config
             builder.Property(c => c.IsActive)
                 .HasDefaultValue(true);
 
+            builder.Property(c => c.AppointmentDurationInMinutes)
+                .IsRequired()
+                .HasDefaultValue(30);
+
             builder.Property(c => c.CreatedAt)
                 .HasDefaultValueSql("GETUTCDATE()");
 

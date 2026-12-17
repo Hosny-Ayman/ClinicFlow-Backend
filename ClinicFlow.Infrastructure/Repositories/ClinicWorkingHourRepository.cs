@@ -8,36 +8,39 @@ namespace ClinicFlow.Infrastructure.Repositories
     public class ClinicWorkingHourRepository : IClinicWorkingHourRepository
     {
         private readonly AppDbContext _appDbContext;
+
         public ClinicWorkingHourRepository(AppDbContext appDbContext)
         {
-
             _appDbContext = appDbContext;
         }
 
-        public async Task AddWorkingHoursAndDaysAsync(List<ClinicWorkingHour> Days)
+        public async Task AddWorkingDaysAsync(List<ClinicWorkingDay> days)
         {
-            await _appDbContext.AddRangeAsync(Days);
+            await _appDbContext.ClinicWorkingDays.AddRangeAsync(days);
         }
 
-        public async Task<List<ClinicWorkingHour>> GetAllWorkingHoursAndDaysAsync(int clinicId, bool tracking = false)
+        public async Task<List<ClinicWorkingDay>> GetAllWorkingDaysAsync(int clinicId, bool tracking = false)
         {
-            var query = _appDbContext.ClinicWorkingHours.AsQueryable();
+            var query = _appDbContext.ClinicWorkingDays
+                .Include(x => x.Periods)
+                .AsQueryable();
 
             if (!tracking)
+            {
                 query = query.AsNoTracking();
+            }
 
-
-            return await query.Where(x => x.ClinicId == clinicId).ToListAsync();
+            return await query
+                .Where(x => x.ClinicId == clinicId)
+                .OrderBy(x => x.Day)
+                .ToListAsync();
         }
 
-        public async Task<ClinicWorkingHour?> GetWorkingHoursAndDaysByDayOfWeekAsync(int clinicId, DayOfWeek day, bool tracking = false)
+        public async Task<bool> HasAnyWorkingDaysAsync(int clinicId)
         {
-            var query = _appDbContext.ClinicWorkingHours.AsQueryable();
-
-            if (!tracking)
-                query = query.AsNoTracking();
-
-            return await query.SingleOrDefaultAsync(x => x.ClinicId == clinicId && x.Day == day);
+            return await _appDbContext.ClinicWorkingDays
+                .AsNoTracking()
+                .AnyAsync(x => x.ClinicId == clinicId);
         }
     }
 }

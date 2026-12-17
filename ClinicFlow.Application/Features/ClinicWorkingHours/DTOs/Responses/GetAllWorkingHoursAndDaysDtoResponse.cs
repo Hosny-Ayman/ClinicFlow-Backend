@@ -1,19 +1,33 @@
-﻿namespace ClinicFlow.Application.Features.ClinicWorkingHours.DTOs.Responses
+﻿using ClinicFlow.Domain.Enums;
+
+namespace ClinicFlow.Application.Features.ClinicWorkingHours.DTOs.Responses
 {
+    public sealed record ClinicWorkingPeriodDtoResponse
+    {
+        public int Id { get; init; }
+
+        public TimeOnly OpenTime { get; init; }
+
+        public TimeOnly CloseTime { get; init; }
+
+        public byte EndDayOffset { get; init; }
+    }
+
+    public sealed record ClinicWorkingDayDtoResponse
+    {
+        public int Id { get; init; }
+
+        public DayOfWeek Day { get; init; }
+
+        public ScheduleTypeEnum ScheduleType { get; init; }
+
+        public List<ClinicWorkingPeriodDtoResponse> Periods { get; init; } = new();
+    }
+
     public sealed record GetAllWorkingHoursAndDaysDtoResponse
     {
+        public int AppointmentDurationInMinutes { get; init; }
 
-        public int Id { get; set; }
-
-        public DayOfWeek Day { get; set; }
-
-        public TimeOnly OpenTime { get; set; }
-
-        public TimeOnly CloseTime { get; set; }
-
-        public bool IsClosed { get; set; }
-
-        public int AppointmentDurationInMinutes { get; set; }
-
+        public List<ClinicWorkingDayDtoResponse> Days { get; init; } = new();
     }
 }

@@ -1,16 +1,13 @@
 ﻿using ClinicFlow.Domain.Entities;
-using System.ComponentModel;
 
 namespace ClinicFlow.Domain.Interfaces
 {
     public interface IClinicWorkingHourRepository
     {
+        Task AddWorkingDaysAsync(List<ClinicWorkingDay> days);
 
-        Task AddWorkingHoursAndDaysAsync(List<ClinicWorkingHour> Days);
+        Task<List<ClinicWorkingDay>> GetAllWorkingDaysAsync(int clinicId, bool tracking = false);
 
-        Task<List<ClinicWorkingHour>> GetAllWorkingHoursAndDaysAsync(int clinicId,bool tracking = false);
-
-        Task<ClinicWorkingHour?> GetWorkingHoursAndDaysByDayOfWeekAsync(int clinicId, DayOfWeek day, bool tracking = false);
-
+        Task<bool> HasAnyWorkingDaysAsync(int clinicId);
     }
 }

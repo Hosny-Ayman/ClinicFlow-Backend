@@ -26,6 +26,8 @@ namespace ClinicFlow.Infrastructure.Data
 
         public DbSet<DoctorSchedule> DoctorSchedules => Set<DoctorSchedule>();
 
+        public DbSet<DoctorSchedulePeriod> DoctorSchedulePeriods => Set<DoctorSchedulePeriod>();
+
         public DbSet<DoctorVacation> DoctorVacations => Set<DoctorVacation>();
 
         public DbSet<Patient> Patients => Set<Patient>();
@@ -58,7 +60,9 @@ namespace ClinicFlow.Infrastructure.Data
 
         public DbSet<ClinicSetup> ClinicSetups => Set<ClinicSetup>();
 
-        public DbSet<ClinicWorkingHour> ClinicWorkingHours => Set<ClinicWorkingHour>();
+        public DbSet<ClinicWorkingDay> ClinicWorkingDays => Set<ClinicWorkingDay>();
+
+        public DbSet<ClinicWorkingPeriod> ClinicWorkingPeriods => Set<ClinicWorkingPeriod>();
 
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)

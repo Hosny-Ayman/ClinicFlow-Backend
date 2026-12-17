@@ -19,22 +19,28 @@ namespace ClinicFlow.Infrastructure.Repositories
             await _appDbContext.DoctorSchedules.AddRangeAsync(doctorSchedules);
         }
 
-        public async Task<List<DoctorSchedule>> GetAllDoctorSchedulesAsync(int doctotrId, int clinicId, bool tracking = false)
+        public async Task<List<DoctorSchedule>> GetAllDoctorSchedulesAsync(int doctorId, int clinicId, bool tracking = false)
         {
-            var query = _appDbContext.DoctorSchedules.AsQueryable();
+            var query = _appDbContext.DoctorSchedules
+                .Include(ds => ds.Periods)
+                .AsQueryable();
 
-            if(!tracking)
+            if (!tracking)
             {
                 query = query.AsNoTracking();
             }
 
-
-            return await query.Where(ds => ds.DoctorId == doctotrId && ds.Doctor.ClinicId == clinicId).ToListAsync();
+            return await query
+                .Where(ds => ds.DoctorId == doctorId && ds.Doctor.ClinicId == clinicId)
+                .OrderBy(ds => ds.DayOfWeek)
+                .ToListAsync();
         }
 
         public async Task<DoctorSchedule?> GetDoctorScheduleAsync(DayOfWeek day, int doctorId, int clinicId, bool tracking = false)
         {
-            var query = _appDbContext.DoctorSchedules.AsQueryable();
+            var query = _appDbContext.DoctorSchedules
+                .Include(ds => ds.Periods)
+                .AsQueryable();
 
             if (!tracking)
             {
@@ -42,7 +48,6 @@ namespace ClinicFlow.Infrastructure.Repositories
             }
 
             return await query.SingleOrDefaultAsync(ds => ds.DayOfWeek == day && ds.DoctorId == doctorId && ds.Doctor.ClinicId == clinicId);
-
         }
     }
 }

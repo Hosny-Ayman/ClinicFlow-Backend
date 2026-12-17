@@ -81,8 +81,10 @@ namespace ClinicFlow.UnitTests.Doctors
 
             var scheduleService = new DoctorScheduleService(
                 _doctorScheduleRepositoryMock.Object,
+                DoctorScheduleMocks.ClinicWorkingHourRepository().Object,
+                DoctorScheduleMocks.ClinicRepository().Object,
+                DoctorScheduleMocks.AppointmentRepository().Object,
                 _unitOfWorkMock.Object,
-                _mapper,
                 _currentUserServiceMock.Object,
                 _doctorRepositoryMock.Object
             );
