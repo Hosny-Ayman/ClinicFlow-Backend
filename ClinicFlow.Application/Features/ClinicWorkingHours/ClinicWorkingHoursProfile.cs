@@ -5,15 +5,15 @@ using ClinicFlow.Domain.Entities;
 
 namespace ClinicFlow.Application.Features.ClinicWorkingHours
 {
-    public class ClinicWorkingHoursProfile:Profile
+    public class ClinicWorkingHoursProfile : Profile
     {
-
         public ClinicWorkingHoursProfile()
         {
+            CreateMap<ClinicWorkingPeriodDtoRequest, ClinicWorkingPeriod>();
+            CreateMap<ClinicWorkingPeriod, ClinicWorkingPeriodDtoResponse>();
 
-            CreateMap<CreateClinicWorkingHourDtoRequest, ClinicWorkingHour>().ReverseMap();
-            CreateMap<GetAllWorkingHoursAndDaysDtoResponse, ClinicWorkingHour>().ReverseMap();
-            CreateMap<UpdateClinicWorkingHoursAndDaysDtoRequest, ClinicWorkingHour>().ReverseMap();
+            CreateMap<ClinicWorkingDayDtoRequest, ClinicWorkingDay>();
+            CreateMap<ClinicWorkingDay, ClinicWorkingDayDtoResponse>();
         }
     }
 }

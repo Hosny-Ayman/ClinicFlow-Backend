@@ -2,18 +2,8 @@
 {
     public sealed record CreateClinicWorkingHourDtoRequest
     {
-       
-
-        public DayOfWeek Day { get; init; }
-
-        public TimeOnly OpenTime { get; init; }
-
-        public TimeOnly CloseTime { get; init; }
-
-        public bool IsClosed { get; init; }
-
         public int AppointmentDurationInMinutes { get; init; }
 
-
+        public List<ClinicWorkingDayDtoRequest> Days { get; init; } = new();
     }
 }

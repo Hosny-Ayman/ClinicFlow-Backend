@@ -18,6 +18,8 @@
 
         public bool IsActive { get; set; } = true;
 
+        public int AppointmentDurationInMinutes { get; set; } = 30;
+
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
         public ICollection<User> Users { get; set; } = new List<User>();
@@ -28,9 +30,8 @@
 
         public ICollection<ClinicPatient> ClinicPatients { get; set; } = new List<ClinicPatient>();
 
-        public ICollection<ClinicWorkingHour> ClinicWorkingHours { get; set; } = new List<ClinicWorkingHour>();
+        public ICollection<ClinicWorkingDay> ClinicWorkingDays { get; set; } = new List<ClinicWorkingDay>();
 
         public ClinicSetup ClinicSetup { get; set; } = null!;
-
     }
 }

@@ -88,8 +88,8 @@ namespace ClinicFlow.IntegrationTests.Infrastructure
         {
             if (!await context.Clinics.AnyAsync(c => c.Id == 1))
             {
-                var clinicA = new Clinic { Id = 1, Name = "Clinic A", Phone = "111111111", Email = "clinica@g", Address = "Address A", IsActive = true, CreatedAt = DateTime.UtcNow };
-                var clinicB = new Clinic { Id = 2, Name = "Clinic B", Phone = "222222222", Email = "clinicb@g", Address = "Address B", IsActive = true, CreatedAt = DateTime.UtcNow };
+                var clinicA = new Clinic { Id = 1, Name = "Clinic A", Phone = "111111111", Email = "clinica@g", Address = "Address A", IsActive = true, AppointmentDurationInMinutes = 15, CreatedAt = DateTime.UtcNow };
+                var clinicB = new Clinic { Id = 2, Name = "Clinic B", Phone = "222222222", Email = "clinicb@g", Address = "Address B", IsActive = true, AppointmentDurationInMinutes = 15, CreatedAt = DateTime.UtcNow };
                 
                 context.Clinics.AddRange(clinicA, clinicB);
                 using (var transaction = await context.Database.BeginTransactionAsync())
@@ -103,8 +103,26 @@ namespace ClinicFlow.IntegrationTests.Infrastructure
                 // Working hours
                 for (int i = 0; i <= 6; i++)
                 {
-                    context.ClinicWorkingHours.Add(new ClinicWorkingHour { ClinicId = 1, Day = (DayOfWeek)i, OpenTime = new TimeOnly(9, 0, 0), CloseTime = new TimeOnly(17, 0, 0), IsClosed = false, AppointmentDurationInMinutes = 15 });
-                    context.ClinicWorkingHours.Add(new ClinicWorkingHour { ClinicId = 2, Day = (DayOfWeek)i, OpenTime = new TimeOnly(9, 0, 0), CloseTime = new TimeOnly(17, 0, 0), IsClosed = false, AppointmentDurationInMinutes = 15 });
+                    context.ClinicWorkingDays.Add(new ClinicWorkingDay
+                    {
+                        ClinicId = 1,
+                        Day = (DayOfWeek)i,
+                        ScheduleType = ScheduleTypeEnum.Custom,
+                        Periods = new List<ClinicWorkingPeriod>
+                        {
+                            new() { OpenTime = new TimeOnly(9, 0, 0), CloseTime = new TimeOnly(17, 0, 0), EndDayOffset = 0 }
+                        }
+                    });
+                    context.ClinicWorkingDays.Add(new ClinicWorkingDay
+                    {
+                        ClinicId = 2,
+                        Day = (DayOfWeek)i,
+                        ScheduleType = ScheduleTypeEnum.Custom,
+                        Periods = new List<ClinicWorkingPeriod>
+                        {
+                            new() { OpenTime = new TimeOnly(9, 0, 0), CloseTime = new TimeOnly(17, 0, 0), EndDayOffset = 0 }
+                        }
+                    });
                 }
                 await context.SaveChangesAsync();
             }
@@ -195,14 +213,20 @@ namespace ClinicFlow.IntegrationTests.Infrastructure
                 int idCounter = 1;
                 foreach (DayOfWeek day in Enum.GetValues(typeof(DayOfWeek)))
                 {
+                    bool available = day != DayOfWeek.Sunday && day != DayOfWeek.Friday;
                     schedules.Add(new ClinicFlow.Domain.Entities.DoctorSchedule
                     {
                         Id = idCounter++,
                         DoctorId = 1, // Owner A
                         DayOfWeek = day,
-                        StartTime = new TimeOnly(9, 0),
-                        EndTime = new TimeOnly(17, 0),
-                        IsAvailable = day != DayOfWeek.Sunday && day != DayOfWeek.Friday
+                        IsAvailable = available,
+                        Is24Hours = false,
+                        Periods = available
+                            ? new List<DoctorSchedulePeriod>
+                            {
+                                new() { StartTime = new TimeOnly(9, 0), EndTime = new TimeOnly(17, 0), EndDayOffset = 0 }
+                            }
+                            : new List<DoctorSchedulePeriod>()
                     });
                     
                     schedules.Add(new ClinicFlow.Domain.Entities.DoctorSchedule
@@ -210,9 +234,14 @@ namespace ClinicFlow.IntegrationTests.Infrastructure
                         Id = idCounter++,
                         DoctorId = 2, // Doctor A
                         DayOfWeek = day,
-                        StartTime = new TimeOnly(9, 0),
-                        EndTime = new TimeOnly(17, 0),
-                        IsAvailable = day != DayOfWeek.Sunday && day != DayOfWeek.Friday
+                        IsAvailable = available,
+                        Is24Hours = false,
+                        Periods = available
+                            ? new List<DoctorSchedulePeriod>
+                            {
+                                new() { StartTime = new TimeOnly(9, 0), EndTime = new TimeOnly(17, 0), EndDayOffset = 0 }
+                            }
+                            : new List<DoctorSchedulePeriod>()
                     });
                 }
                 

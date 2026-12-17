@@ -15,33 +15,21 @@ namespace ClinicFlow.Infrastructure.Data.Config
             builder.Property(ds => ds.DayOfWeek)
                 .IsRequired();
 
-            builder.Property(ds => ds.StartTime)
-                .IsRequired(false);
-
-            builder.Property(ds => ds.EndTime)
-                .IsRequired(false);
-
             builder.Property(ds => ds.IsAvailable)
-                .HasDefaultValue(true);
+                .HasDefaultValue(false);
+
+            builder.Property(ds => ds.Is24Hours)
+                .HasDefaultValue(false);
 
             builder.HasIndex(ds => ds.DoctorId);
 
             builder.HasIndex(ds => ds.DayOfWeek);
 
-
             builder.HasIndex(ds => new
             {
                 ds.DoctorId,
                 ds.DayOfWeek
-            });
-
-            builder.HasIndex(ds => new
-            {
-                ds.DoctorId,
-                ds.DayOfWeek,
-                ds.StartTime,
-                ds.EndTime
-            });
+            }).IsUnique();
 
             builder.HasOne(ds => ds.Doctor)
                 .WithMany(d => d.DoctorSchedules)
@@ -49,33 +37,4 @@ namespace ClinicFlow.Infrastructure.Data.Config
                 .OnDelete(DeleteBehavior.Cascade);
         }
     }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 }

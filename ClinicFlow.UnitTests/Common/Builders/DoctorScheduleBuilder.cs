@@ -1,17 +1,17 @@
-﻿
-using ClinicFlow.Application.Features.DoctorSchedules.DTOs.Requests;
+﻿using ClinicFlow.Application.Features.DoctorSchedules.DTOs.Requests;
 using ClinicFlow.Domain.Entities;
 
 namespace ClinicFlow.UnitTests.Common.Builders
 {
     public static class DoctorScheduleBuilder
     {
-        public static Doctor CreateDoctor()
+        public static Doctor CreateDoctor(int clinicId = 10)
         {
             return new Doctor
             {
                 Id = 5,
                 UserId = 1,
+                ClinicId = clinicId
             };
         }
 
@@ -19,8 +19,30 @@ namespace ClinicFlow.UnitTests.Common.Builders
         {
             return new List<DoctorSchedule>
             {
-                new DoctorSchedule { Id = 1, DoctorId = doctor.Id, DayOfWeek = DayOfWeek.Sunday, IsAvailable = true },
-                new DoctorSchedule { Id = 2, DoctorId = doctor.Id, DayOfWeek = DayOfWeek.Monday, IsAvailable = true }
+                new()
+                {
+                    Id = 1,
+                    DoctorId = doctor.Id,
+                    DayOfWeek = DayOfWeek.Sunday,
+                    IsAvailable = true,
+                    Is24Hours = false,
+                    Periods = new List<DoctorSchedulePeriod>
+                    {
+                        new() { Id = 1, DoctorScheduleId = 1, StartTime = new TimeOnly(9, 0), EndTime = new TimeOnly(17, 0), EndDayOffset = 0 }
+                    }
+                },
+                new()
+                {
+                    Id = 2,
+                    DoctorId = doctor.Id,
+                    DayOfWeek = DayOfWeek.Monday,
+                    IsAvailable = true,
+                    Is24Hours = false,
+                    Periods = new List<DoctorSchedulePeriod>
+                    {
+                        new() { Id = 2, DoctorScheduleId = 2, StartTime = new TimeOnly(9, 0), EndTime = new TimeOnly(17, 0), EndDayOffset = 0 }
+                    }
+                }
             };
         }
 
@@ -28,8 +50,23 @@ namespace ClinicFlow.UnitTests.Common.Builders
         {
             return new List<UpdateAndGetDoctorScheduleDtoRequest>
             {
-                new UpdateAndGetDoctorScheduleDtoRequest { DayOfWeek = DayOfWeek.Sunday, IsAvailable = false },
-                new UpdateAndGetDoctorScheduleDtoRequest { DayOfWeek = DayOfWeek.Monday, IsAvailable = false }
+                new()
+                {
+                    DayOfWeek = DayOfWeek.Sunday,
+                    IsAvailable = false,
+                    Is24Hours = false,
+                    Periods = new List<DoctorSchedulePeriodDto>()
+                },
+                new()
+                {
+                    DayOfWeek = DayOfWeek.Monday,
+                    IsAvailable = true,
+                    Is24Hours = false,
+                    Periods = new List<DoctorSchedulePeriodDto>
+                    {
+                        new() { StartTime = new TimeOnly(9, 0), EndTime = new TimeOnly(17, 0), EndDayOffset = 0 }
+                    }
+                }
             };
         }
     }

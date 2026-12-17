@@ -53,8 +53,33 @@ namespace ClinicFlow.Infrastructure.Repositories
 
         public async Task<bool> IsAppointmentReservedAsync(DateOnly appointmentDate, TimeOnly startTime, int clinicId, int doctorId)
         {
-            return await _appDbContext.Appointments.AnyAsync(a => a.AppointmentDate == appointmentDate &&a.StartTime == startTime &&
+            return await _appDbContext.Appointments.AnyAsync(a => a.AppointmentDate == appointmentDate && a.StartTime == startTime &&
                 a.ClinicId == clinicId && a.DoctorId == doctorId && a.Status != AppointmentStatusEnum.Cancelled);
+        }
+
+        public async Task<List<Appointment>> GetFutureActiveClinicAppointmentsAsync(int clinicId, DateOnly fromDate)
+        {
+            return await _appDbContext.Appointments
+                .AsNoTracking()
+                .Where(a => a.ClinicId == clinicId
+                    && a.AppointmentDate >= fromDate
+                    && (a.Status == AppointmentStatusEnum.Scheduled
+                        || a.Status == AppointmentStatusEnum.CheckedIn
+                        || a.Status == AppointmentStatusEnum.InProgress))
+                .ToListAsync();
+        }
+
+        public async Task<List<Appointment>> GetFutureActiveDoctorAppointmentsAsync(int clinicId, int doctorId, DateOnly fromDate)
+        {
+            return await _appDbContext.Appointments
+                .AsNoTracking()
+                .Where(a => a.ClinicId == clinicId
+                    && a.DoctorId == doctorId
+                    && a.AppointmentDate >= fromDate
+                    && (a.Status == AppointmentStatusEnum.Scheduled
+                        || a.Status == AppointmentStatusEnum.CheckedIn
+                        || a.Status == AppointmentStatusEnum.InProgress))
+                .ToListAsync();
         }
     }
 }

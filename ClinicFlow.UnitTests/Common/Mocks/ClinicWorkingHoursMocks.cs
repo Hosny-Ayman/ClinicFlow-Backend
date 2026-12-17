@@ -7,5 +7,11 @@ namespace ClinicFlow.UnitTests.Common.Mocks
     {
         public static Mock<IClinicWorkingHourRepository> ClinicWorkingHourRepository()
             => new Mock<IClinicWorkingHourRepository>();
+
+        public static Mock<IClinicRepository> ClinicRepository()
+            => new Mock<IClinicRepository>();
+
+        public static Mock<IAppointmentRepository> AppointmentRepository()
+            => new Mock<IAppointmentRepository>();
     }
 }

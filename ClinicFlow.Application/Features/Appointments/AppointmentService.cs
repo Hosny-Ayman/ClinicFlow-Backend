@@ -169,17 +169,16 @@ namespace ClinicFlow.Application.Features.Appointments
 
         private async Task<OperationResult<T>> ValidateAppointmentBookingAsync<T>(CreateAndEditAppointmentDto request, int clinicId)
         {
+            var clinic = await _clinicRepository.GetClinicByIdAsync(clinicId);
 
-            var Clinic = await _clinicWorkingHourRepository.GetWorkingHoursAndDaysByDayOfWeekAsync(_currentUserService.ClinicId!.Value, request.AppointmentDate.DayOfWeek);
-
-            if (Clinic == null)
+            if (clinic == null)
             {
-                return OperationResult<T>.NotFound(GeneralErrors.NotFound("العيادة غير موجودة "));
+                return OperationResult<T>.NotFound(GeneralErrors.NotFound("العيادة غير موجودة"));
             }
 
-            if (request.EndTime != request.StartTime.AddMinutes(Clinic.AppointmentDurationInMinutes))
+            if (request.EndTime != request.StartTime.AddMinutes(clinic.AppointmentDurationInMinutes))
             {
-                return OperationResult<T>.BadRequest(GeneralErrors.BadRequest($"مدة الموعد يجب ان تكون {Clinic.AppointmentDurationInMinutes} دقيقة"));
+                return OperationResult<T>.BadRequest(GeneralErrors.BadRequest($"مدة الموعد يجب ان تكون {clinic.AppointmentDurationInMinutes} دقيقة"));
             }
 
 
@@ -239,44 +238,53 @@ namespace ClinicFlow.Application.Features.Appointments
                 return OperationResult<List<SlotDto>>.BadRequest(GeneralErrors.BadRequest("الطبيب غير متوفر اليوم"));
             }
 
-            var doctorSchedule = await _doctorScheduleRepository.GetDoctorScheduleAsync(request.appointmentDate.DayOfWeek, request.doctorId, clinicId);
-
-            if (doctorSchedule == null)
+            var clinic = await _clinicRepository.GetClinicByIdAsync(clinicId);
+            if (clinic == null)
             {
-                return OperationResult<List<SlotDto>>.NotFound(GeneralErrors.NotFound("لا يوجد جدول زمني للطبيب في هذا اليوم"));
+                return OperationResult<List<SlotDto>>.NotFound(GeneralErrors.NotFound("العيادة غير موجودة"));
+            }
+
+            var doctorSchedules = await _doctorScheduleRepository.GetAllDoctorSchedulesAsync(request.doctorId, clinicId);
+
+            if (doctorSchedules.Count == 0)
+            {
+                return OperationResult<List<SlotDto>>.NotFound(GeneralErrors.NotFound("لا يوجد جدول زمني للطبيب"));
             }
 
             var appointments = await _appointmentRepository.GetAllAppointmentsAsync(request.appointmentDate, clinicId, request.doctorId);
 
-            var clinicWorkingHours = await _clinicWorkingHourRepository.GetWorkingHoursAndDaysByDayOfWeekAsync(clinicId, request.appointmentDate.DayOfWeek);
+            var clinicWorkingDays = await _clinicWorkingHourRepository.GetAllWorkingDaysAsync(clinicId);
 
-            if (clinicWorkingHours == null)
+            if (clinicWorkingDays.Count == 0)
             {
                 return OperationResult<List<SlotDto>>
-                    .NotFound(GeneralErrors.NotFound("لا يوجد عمل اليوم للعيادة"));
+                    .NotFound(GeneralErrors.NotFound("لا يوجد عمل للعيادة"));
             }
 
-            var appointmentsDictionary = appointments.Where(x=>x.Status != AppointmentStatusEnum.Cancelled).ToDictionary(x => x.StartTime, x => x);
+            var appointmentsDictionary = appointments.Where(x => x.Status != AppointmentStatusEnum.Cancelled).ToDictionary(x => x.StartTime, x => x);
 
-            List<SlotDto> slots = new();
-            var currentTime = doctorSchedule.StartTime!.Value;
-            var duration = clinicWorkingHours.AppointmentDurationInMinutes;
+            var clinicMerged = ClinicFlow.Domain.Common.WorkingScheduleInterval.ToMergedIntervals(
+                ClinicFlow.Domain.Common.WorkingScheduleInterval.FromClinicWorkingDays(clinicWorkingDays));
+            var doctorMerged = ClinicFlow.Domain.Common.WorkingScheduleInterval.ToMergedIntervals(
+                ClinicFlow.Domain.Common.WorkingScheduleInterval.FromDoctorSchedules(doctorSchedules));
 
-            while (currentTime.AddMinutes(duration) <= doctorSchedule.EndTime)
+            var rawSlots = ClinicFlow.Domain.Common.WorkingScheduleInterval.GetSlotsForDay(
+                clinicMerged,
+                doctorMerged,
+                request.appointmentDate.DayOfWeek,
+                clinic.AppointmentDurationInMinutes);
+
+            List<SlotDto> slots = rawSlots.Select(s =>
             {
-                var endTime = currentTime.AddMinutes(duration);
-                bool hasAppointment = appointmentsDictionary.TryGetValue(currentTime, out var appointment);
-
-                slots.Add(new SlotDto
+                bool hasAppointment = appointmentsDictionary.TryGetValue(s.StartTime, out var appointment);
+                return new SlotDto
                 {
                     AppointmentDate = request.appointmentDate,
-                    StartTime = currentTime,
-                    EndTime = endTime,
-                    Status = GetSlotStatus(request.appointmentDate, currentTime, hasAppointment ? appointment.Status : null)
-                });
-
-                currentTime = endTime;
-            }
+                    StartTime = s.StartTime,
+                    EndTime = s.EndTime,
+                    Status = GetSlotStatus(request.appointmentDate, s.StartTime, hasAppointment ? appointment!.Status : null)
+                };
+            }).ToList();
 
             return OperationResult<List<SlotDto>>.Success(slots);
         }

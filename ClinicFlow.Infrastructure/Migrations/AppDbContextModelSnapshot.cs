@@ -208,6 +208,11 @@ namespace ClinicFlow.Infrastructure.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
 
+                    b.Property<int>("AppointmentDurationInMinutes")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(30);
+
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
@@ -319,7 +324,7 @@ namespace ClinicFlow.Infrastructure.Migrations
                     b.ToTable("ClinicSetups");
                 });
 
-            modelBuilder.Entity("ClinicFlow.Domain.Entities.ClinicWorkingHour", b =>
+            modelBuilder.Entity("ClinicFlow.Domain.Entities.ClinicWorkingDay", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -327,29 +332,53 @@ namespace ClinicFlow.Infrastructure.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("AppointmentDurationInMinutes")
+                    b.Property<int>("ClinicId")
                         .HasColumnType("int");
 
-                    b.Property<int>("ClinicId")
+                    b.Property<int>("Day")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ScheduleType")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClinicId");
+
+                    b.HasIndex("ClinicId", "Day")
+                        .IsUnique();
+
+                    b.ToTable("ClinicWorkingDays", (string)null);
+                });
+
+            modelBuilder.Entity("ClinicFlow.Domain.Entities.ClinicWorkingPeriod", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ClinicWorkingDayId")
                         .HasColumnType("int");
 
                     b.Property<TimeOnly>("CloseTime")
                         .HasColumnType("time");
 
-                    b.Property<int>("Day")
-                        .HasColumnType("int");
-
-                    b.Property<bool>("IsClosed")
-                        .HasColumnType("bit");
+                    b.Property<byte>("EndDayOffset")
+                        .HasColumnType("tinyint");
 
                     b.Property<TimeOnly>("OpenTime")
                         .HasColumnType("time");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ClinicId");
+                    b.HasIndex("ClinicWorkingDayId");
 
-                    b.ToTable("ClinicWorkingHours");
+                    b.ToTable("ClinicWorkingPeriods", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ClinicWorkingPeriods_EndDayOffset", "[EndDayOffset] IN (0, 1)");
+                        });
                 });
 
             modelBuilder.Entity("ClinicFlow.Domain.Entities.Doctor", b =>
@@ -419,16 +448,15 @@ namespace ClinicFlow.Infrastructure.Migrations
                     b.Property<int>("DoctorId")
                         .HasColumnType("int");
 
-                    b.Property<TimeOnly?>("EndTime")
-                        .HasColumnType("time");
+                    b.Property<bool>("Is24Hours")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
 
                     b.Property<bool>("IsAvailable")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
-                        .HasDefaultValue(true);
-
-                    b.Property<TimeOnly?>("StartTime")
-                        .HasColumnType("time");
+                        .HasDefaultValue(false);
 
                     b.HasKey("Id");
 
@@ -436,11 +464,40 @@ namespace ClinicFlow.Infrastructure.Migrations
 
                     b.HasIndex("DoctorId");
 
-                    b.HasIndex("DoctorId", "DayOfWeek");
-
-                    b.HasIndex("DoctorId", "DayOfWeek", "StartTime", "EndTime");
+                    b.HasIndex("DoctorId", "DayOfWeek")
+                        .IsUnique();
 
                     b.ToTable("DoctorSchedules", (string)null);
+                });
+
+            modelBuilder.Entity("ClinicFlow.Domain.Entities.DoctorSchedulePeriod", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("DoctorScheduleId")
+                        .HasColumnType("int");
+
+                    b.Property<byte>("EndDayOffset")
+                        .HasColumnType("tinyint");
+
+                    b.Property<TimeOnly>("EndTime")
+                        .HasColumnType("time");
+
+                    b.Property<TimeOnly>("StartTime")
+                        .HasColumnType("time");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DoctorScheduleId");
+
+                    b.ToTable("DoctorSchedulePeriods", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_DoctorSchedulePeriods_EndDayOffset", "[EndDayOffset] IN (0, 1)");
+                        });
                 });
 
             modelBuilder.Entity("ClinicFlow.Domain.Entities.DoctorVacation", b =>
@@ -1158,15 +1215,26 @@ namespace ClinicFlow.Infrastructure.Migrations
                     b.Navigation("clinic");
                 });
 
-            modelBuilder.Entity("ClinicFlow.Domain.Entities.ClinicWorkingHour", b =>
+            modelBuilder.Entity("ClinicFlow.Domain.Entities.ClinicWorkingDay", b =>
                 {
                     b.HasOne("ClinicFlow.Domain.Entities.Clinic", "Clinic")
-                        .WithMany("ClinicWorkingHours")
+                        .WithMany("ClinicWorkingDays")
                         .HasForeignKey("ClinicId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Clinic");
+                });
+
+            modelBuilder.Entity("ClinicFlow.Domain.Entities.ClinicWorkingPeriod", b =>
+                {
+                    b.HasOne("ClinicFlow.Domain.Entities.ClinicWorkingDay", "ClinicWorkingDay")
+                        .WithMany("Periods")
+                        .HasForeignKey("ClinicWorkingDayId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ClinicWorkingDay");
                 });
 
             modelBuilder.Entity("ClinicFlow.Domain.Entities.Doctor", b =>
@@ -1205,6 +1273,17 @@ namespace ClinicFlow.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Doctor");
+                });
+
+            modelBuilder.Entity("ClinicFlow.Domain.Entities.DoctorSchedulePeriod", b =>
+                {
+                    b.HasOne("ClinicFlow.Domain.Entities.DoctorSchedule", "DoctorSchedule")
+                        .WithMany("Periods")
+                        .HasForeignKey("DoctorScheduleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("DoctorSchedule");
                 });
 
             modelBuilder.Entity("ClinicFlow.Domain.Entities.DoctorVacation", b =>
@@ -1381,11 +1460,16 @@ namespace ClinicFlow.Infrastructure.Migrations
                     b.Navigation("ClinicSetup")
                         .IsRequired();
 
-                    b.Navigation("ClinicWorkingHours");
+                    b.Navigation("ClinicWorkingDays");
 
                     b.Navigation("Doctors");
 
                     b.Navigation("Users");
+                });
+
+            modelBuilder.Entity("ClinicFlow.Domain.Entities.ClinicWorkingDay", b =>
+                {
+                    b.Navigation("Periods");
                 });
 
             modelBuilder.Entity("ClinicFlow.Domain.Entities.Doctor", b =>
@@ -1399,6 +1483,11 @@ namespace ClinicFlow.Infrastructure.Migrations
                     b.Navigation("MedicalRecords");
 
                     b.Navigation("Prescriptions");
+                });
+
+            modelBuilder.Entity("ClinicFlow.Domain.Entities.DoctorSchedule", b =>
+                {
+                    b.Navigation("Periods");
                 });
 
             modelBuilder.Entity("ClinicFlow.Domain.Entities.Invoice", b =>

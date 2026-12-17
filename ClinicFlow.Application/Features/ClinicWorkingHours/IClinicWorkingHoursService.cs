@@ -7,18 +7,15 @@ namespace ClinicFlow.Application.Features.ClinicWorkingHours
 {
     public interface IClinicWorkingHoursService
     {
-
         Task<OperationResult<bool>> CreateWorkingHoursAndDaysAsync(
-           List<CreateClinicWorkingHourDtoRequest> request);
+            CreateClinicWorkingHourDtoRequest request);
 
-        Task<OperationResult<List<GetAllWorkingHoursAndDaysDtoResponse?>>>
-            GetAllWorkingHoursAndDaysAsync();
+        Task<OperationResult<GetAllWorkingHoursAndDaysDtoResponse>> GetAllWorkingHoursAndDaysAsync();
 
         Task<OperationResult<bool>> UpdateWorkingHoursAndDaysAsync(
-            List<UpdateClinicWorkingHoursAndDaysDtoRequest> request);
+            UpdateClinicWorkingHoursAndDaysDtoRequest request);
 
         Task<bool> IsTheClinicOpenAtThisAppointmentInsideProject(
             Bookappointment appointment);
-
     }
 }

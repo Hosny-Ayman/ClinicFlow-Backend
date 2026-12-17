@@ -24,7 +24,7 @@ namespace ClinicFlow.Infrastructure.QueryServices
             var hasReceptionist = await _appDbContext.Users.AnyAsync(x => x.ClinicId == ClinicId &&
             x.UserRoles.Any(ur => ur.RoleId == (int)RoleEnum.Receptionist));
 
-            var hasWorkingHours = await _appDbContext.ClinicWorkingHours.AnyAsync(x => x.ClinicId == ClinicId);
+            var hasWorkingHours = await _appDbContext.ClinicWorkingDays.AnyAsync(x => x.ClinicId == ClinicId);
 
             var hasSkippedSetup = await _appDbContext.ClinicSetups
                 .Where(x => x.ClinicId == ClinicId)

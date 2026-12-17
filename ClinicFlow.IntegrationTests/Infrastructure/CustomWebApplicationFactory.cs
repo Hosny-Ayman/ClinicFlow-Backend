@@ -15,6 +15,8 @@ namespace ClinicFlow.IntegrationTests.Infrastructure
 {
     public class CustomWebApplicationFactory : WebApplicationFactory<ClinicFlow.Api.Program>
     {
+        private readonly bool _setConnectionStringInConstructor;
+
         public CustomWebApplicationFactory()
         {
             var existingConnectionString =
@@ -38,6 +40,7 @@ namespace ClinicFlow.IntegrationTests.Infrastructure
             Environment.SetEnvironmentVariable(
                 "ConnectionStrings__DefaultConnection",
                 connectionString);
+            _setConnectionStringInConstructor = true;
         }
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -155,9 +158,12 @@ namespace ClinicFlow.IntegrationTests.Infrastructure
         {
             base.Dispose(disposing);
 
-            Environment.SetEnvironmentVariable(
-                "ConnectionStrings__DefaultConnection",
-                null);
+            if (_setConnectionStringInConstructor)
+            {
+                Environment.SetEnvironmentVariable(
+                    "ConnectionStrings__DefaultConnection",
+                    null);
+            }
         }
     }
 }
