@@ -314,10 +314,6 @@ ClinicFlow-Backend
 
 [ClinicFlow Frontend](https://clinic-flow-frontend-dashboard.vercel.app/home)
 
-### Backend API
-
-[ClinicFlow Backend API](https://clinicflow-backend-654e.onrender.com)
-
 ### API Documentation
 
 [Swagger](https://clinicflow-backend-654e.onrender.com/swagger/index.html)
